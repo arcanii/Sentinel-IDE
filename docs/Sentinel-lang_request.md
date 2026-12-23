@@ -1,7 +1,8 @@
 # Sentinel-lang: capability requests from Sentinel-IDE
 
 _Filed 2026-07-19 by the Sentinel-IDE team (`arcanii/Sentinel-IDE`) against `G:\Sentinel-lang`._
-_Framing last revised 2026-09-04; the requests R1–R15 are unchanged since filing._
+_Framing last revised 2026-12-23; R1–R15 are unchanged since filing, and **R16 is new**._
+_Four requests have since LANDED upstream — see the 2026-12-23 update below._
 _Every claim below was reproduced on this machine; the method is in section 1._
 
 > **For Sentinel-lang maintainers.** This is a prioritised list of what Sentinel-IDE needs
@@ -91,6 +92,39 @@ _Every claim below was reproduced on this machine; the method is in section 1._
 >   evidence a size was *real*. Fixed by requiring the size to be plausible for the container it
 >   arrived in; re-measured at 6 MB peak and 0 ms. We record it because it is the same failure this
 >   document was written to avoid: a claim that sounded like a measurement.
+>
+> **Update 2026-12-23 — four of these landed, and we are late saying thank you.** R3, R4, R8 and
+> R15 all shipped on 2026-09-05, and we did not update this document for three months — so a
+> maintainer reading it in the meantime saw four open P1s that were already closed. That is the same
+> failure this document keeps recording in our own code, in the one artefact whose whole job is to
+> tell you where we stand, and the fault is ours. Three notes on them:
+>
+> * **Two shipped STRONGER than the acceptance bar we wrote.** R8 asked for the library list as a
+>   comment *or* a pragma; it arrived as a real `#pragma comment(lib, …)` block with a
+>   `SENTINEL_NO_AUTOLINK` escape hatch, which is the harder half. R3 was pinned by a test that runs
+>   on Windows, unlike its siblings. We have verified R8's header here against our own hard-coded
+>   list: it names exactly the same six libraries.
+>
+> * **We have not consumed any of them yet, and the reason is worth telling you.**
+>   `scripts\build.bat` compiles `parsers.sentinel` with the **release** `snc`, which on this machine
+>   is still a 2026-07-02 binary — so every installer we have shipped since September carries
+>   Sentinel compiled by a pre-0.3.0 compiler, and none of the four fixes reaches our product until
+>   that binary is rebuilt. We found this today while checking why R8's pragma was absent from our
+>   generated header. **`parsers.sentinel` does build clean under today's 0.3.0 `snc`** — we
+>   compiled it to confirm rather than assume: same eight exports plus `sentinel_free_bytes`, same
+>   signatures, 128 upstream commits and a minor-version bump notwithstanding. That is a real
+>   compatibility result and it is yours as much as ours.
+>
+> * **R1 remains the one that decides the crypto port**, unchanged and still P0. We checked the live
+>   tree today rather than ask: no secure-zero ADR has landed, and the only `secret`-adjacent work is
+>   the type-level rules in scg (ADR 0041 A17) and dropping a `secret` as its inner type in the text
+>   back ends (D158). The framing/crypto split described in the 2026-09-05 note above is still how we
+>   are working around it.
+>
+> * **R16 is new, and it is the first ask that comes from a platform rather than a feature.** A macOS
+>   port now exists (Rust + Sentinel, no C++ or Objective-C), and `parsers.sentinel` built for it
+>   unchanged with no `--lib-path` — which we want on the record as a success before the ask. The
+>   ask is only that the runtime's own `minos 27.0` is the floor for every consumer who links it.
 
 ---
 
@@ -112,19 +146,20 @@ Sentinel-IDE is a native Win32 C++ IDE for Sentinel. Its stated thesis is "a thi
 |---|---|---|---|---|
 | R1 | Explicit secure-zero for `[secret u8]` / `Vec<secret u8>` | **P0** | Impossible today | Moving key handling out of CNG is a net security regression until a KEK/DEK buffer can be wiped. |
 | R2 | Host-controllable failure path for runtime aborts across the C ABI | **P0** | Impossible today | A bounds violation kills a `/subsystem:windows` IDE silently — no dialog, no save prompt, `__try/__except` does not recover. |
-| R3 | `--emit-header` must not mark `&mut [u8]` params `const` | **P1** | Defect | Header invites writes through read-only memory; we reproduced an access violation with zero compiler diagnostic. ~3-line fix. |
-| R4 | `chacha20poly1305_open` in `std/security/aead.sentinel` | **P1** | Possible but awkward | The stdlib seals but cannot open; we must restate three private helpers to complete an AEAD you already ship half of. |
+| ~~R3~~ | `--emit-header` must not mark `&mut [u8]` params `const` | **LANDED** | Defect | ✅ **Done 2026-09-05, register D54.** Shipped stronger than asked: `fill(&mut [u8], i64)` now emits a non-const pointer while `total(&[u8])` keeps `const`, pinned by a header-text test that runs on Windows. Original impact: | Header invites writes through read-only memory; we reproduced an access violation with zero compiler diagnostic. ~3-line fix. |
+| ~~R4~~ | `chacha20poly1305_open` in `std/security/aead.sentinel` | **LANDED** | Possible but awkward | ✅ **Done 2026-09-05.** The open half shipped and the helpers stayed private, so the ~30 lines we had restated can be deleted rather than blessed as API. Their review caught a leak in the first cut (a by-value key/nonce leaked ~80 bytes per REFUSED open, attacker-paced) before it shipped. Original impact: | The stdlib seals but cannot open; we must restate three private helpers to complete an AEAD you already ship half of. |
 | R5 | Bulk `[secret u8]` throughput: opt-in `-O2`, bounds-check elision, stdlib LTO | **P1** | Impractically slow | ChaCha20-Poly1305 at 7.5–10.2 MiB/s puts a 100 MB seal at ~9–13 s; this single number decides whether payload crypto can move at all. |
 | R6 | Hoist `k_constants()` out of the SHA-256 hot path | **P1** | Defect | 64 `push`es into a fresh `Vec<secret i32>` per `sha256()` call; the equivalent fix in our own code was 5.9×. Benefits every SHA-256/HMAC/HKDF consumer. |
 | R7 | PBKDF2-HMAC-SHA256 + an HMAC midstate API in the stdlib | **P1** | Possible but awkward | Same 600 k derivation costs 6.7 s naive vs 1.19 s with midstate; every consumer will otherwise rediscover this. |
-| R8 | Emit and document the required Windows system libraries | **P1** | Defect | Our real link line fails with 33 unresolved externals; the correct list exists in the driver source but is never surfaced. |
+| ~~R8~~ | Emit and document the required Windows system libraries | **LANDED** | Defect | ✅ **Done 2026-09-05, register D56 / ADR 0059 A12.** Shipped stronger than asked: the header carries a real `#pragma comment(lib, …)` block under `_MSC_VER`, with `SENTINEL_NO_AUTOLINK` to opt out. **Verified here 2026-12-23** — it lists exactly the six libs we had hard-coded. Original impact: | Our real link line fails with 33 unresolved externals; the correct list exists in the driver source but is never surfaced. |
 | R9 | A `std::fs`-shaped stdlib module | **P1** | Possible but awkward | Archive/extract works today in pure Sentinel — but every consumer hand-decodes `WIN32_FIND_DATAW` byte offsets. |
 | R10 | `snc build --shared` on Windows | P2 | Possible but awkward | Static lib is sufficient; a DLL would decouple our rebuild cycle. We built one by hand to confirm it is a driver gap, not a codegen one. |
 | R11 | `?[T]` nullable arrays (or generic enums) | P2 | Possible but awkward | No fallible function can return an optional buffer; struct-shaped `Result` works but is unenforced convention. |
 | R12 | Capturing closures | P2 | Impossible today | The one genuine language gap for IDE architecture — event handlers, visitors, incremental recompute. Long horizon. |
 | R13 | AES-256 key schedule + `pub` GF(2⁸)/GHASH layer | P2 | Impractically slow | We wrote AES-256-GCM open and it works — at ~353 KiB/s. Included so you have the data; we are not blocked on it. |
 | R14 | Chunked / streaming AEAD API | P2 | Possible but awkward | One-shot API peaks at ~3× payload memory; we can frame chunks ourselves. |
-| R15 | Documentation corrections (ADR 0059, `SENTINEL_DESIGN2.md`) | P2 | Defect | Two docs currently state things the source contradicts; we planned against one of them and lost time. |
+| ~~R15~~ | Documentation corrections (ADR 0059, `SENTINEL_DESIGN2.md`) | **LANDED** | Defect | ✅ **Done 2026-09-05, register D55.** They also corrected an item we had not listed and which outranked ours: `STATE.md`, their own source of truth, still called the caller-provides-buffer convention and the Linux shared-object path deferred when both ship. Original impact: | Two docs currently state things the source contradicts; we planned against one of them and lost time. |
+| R16 | Build the runtime with a lower `MACOSX_DEPLOYMENT_TARGET` | P2 | Impossible today | **NEW 2026-12-23.** 388 objects in the runtime archive declare `minos 27.0`, so the macOS port's floor is macOS 27 and it is yours, not ours. Nothing in our code sets it. |
 
 ---
 
@@ -171,6 +206,8 @@ To be fair to the runtime, we confirmed two things in its favour. Bounds are gen
 
 ### R3. `--emit-header` must not declare `&mut [u8]` parameters `const`
 
+✅ **LANDED 2026-09-05 (register D54).** Kept for the record; no longer an ask. The fix is live in `snc` and emits a non-const pointer for `&mut [u8]` while leaving `&[u8]` const.
+
 **What we need.** `emit_c_header` should read `RefData.mutable` and emit `uint8_t*` for `&mut [u8]`, reserving `const uint8_t*` for `&[u8]`.
 
 **Why, and why this is not cosmetic.** `is_byte_slice_ref_header` (`crates/sentinel-driver/src/main.rs:1683`) matches on `rd.inner` and never consults `RefData.mutable` — a field that exists and is documented "`true` for `&mut T`" at `crates/sentinel-types/src/lib.rs:470–472`. So the emitter at `main.rs:1728–1730` produces, for a function whose third slice is an out-param:
@@ -197,6 +234,8 @@ For a crypto core this is precisely the wrong direction to be wrong in, and it i
 ---
 
 ### R4. `chacha20poly1305_open` in `std/security/aead.sentinel`
+
+✅ **LANDED 2026-09-05.** Kept for the record; no longer an ask. The open half shipped and the private helpers stayed private, which is the better of the two outcomes we offered.
 
 **What we need.** The decrypt-and-verify half of RFC 8439, alongside the seal half you already ship. Failing that, make `derive_otk` (`aead.sentinel:40`), `pad16` (`:76`) and `push_le64` (`:64`) `pub`.
 
@@ -281,6 +320,8 @@ All Sentinel variants emit `669cfe52482116fd…`, byte-exact against `hashlib.pb
 
 ### R8. Emit and document the required Windows system libraries
 
+✅ **LANDED 2026-09-05 (register D56, ADR 0059 A12).** Kept for the record; no longer an ask. Verified against our own link line on 2026-12-23: the emitted pragma block names exactly the six libraries below.
+
 **What we need.** The generated header (or `--lib` output, or the ADR) should state the system libraries a host must link. Ideally `--emit-header` emits them as `#pragma comment(lib, ...)` under `_MSC_VER`.
 
 **Why.** The list exists in your source as `WINDOWS_NATIVE_LIBS` (`crates/sentinel-driver/src/main.rs:1902–1909`) and is used by the executable link path (`:1973`) — but it is never emitted into the generated header, never printed by `--lib`, and is not in ADR 0059. A host integrator rediscovers it from linker errors, which is how we found it. Sentinel-IDE's current link line is:
@@ -353,6 +394,8 @@ We also checked and closed the obvious escape hatch: calling CNG's `BCryptDecryp
 
 ### R15. Documentation corrections
 
+✅ **LANDED 2026-09-05 (register D55).** Kept for the record; no longer an ask. They additionally corrected `STATE.md`, which we had not listed and which outranked all three of these.
+
 Three places where the docs and the source disagree, all of which cost us time:
 
 - **`docs/SENTINEL_DESIGN2.md:388`** states "The standard library exposes Argon2id…" and `:394` calls it "the standard password hashing and low-entropy key derivation primitive." **This is false against the source.** Argon2 appears nowhere outside design prose and `docs/BACKLOG.md:178`; a repo-wide search finds no implementation. We planned a password-KDF design around this sentence before checking. `docs/decisions/0030-go-no-go-tls-handshake.md:176` is the accurate one — it lists Argon2id as ecosystem/future work. (BLAKE2 is likewise absent entirely, zero hits repo-wide, but no doc claims otherwise.)
@@ -361,6 +404,20 @@ Three places where the docs and the source disagree, all of which cost us time:
 
 We are happy to send PRs for all three.
 
+
+### R16. Build the runtime with a lower `MACOSX_DEPLOYMENT_TARGET`
+
+**What we need.** The Sentinel runtime archive built for Apple targets declares `minos 27.0`, which makes macOS 27 the minimum for every host that links it. We would like that floor set by the consumer, not inherited from the runtime.
+
+**Why.** A macOS port of Sentinel-IDE now exists — Rust and Sentinel, with no C++, Objective-C or Swift — and `src/sentinel/parsers.sentinel` built for it **unchanged, with no `--lib-path`**. We want that on the record before the ask: the C-ABI path is not Windows-specific in practice, and porting it cost us nothing in the Sentinel half.
+
+The ask is narrow. 388 objects in the runtime archive declare `minos 27.0` (`otool -l`), so a host linking it cannot target anything older however it is built; our workspace pins `MACOSX_DEPLOYMENT_TARGET = 27.0` in `.cargo/config.toml` only to stop `ld` warning on every link. macOS 27 shipped recently enough that this excludes most installed Macs, so for us it is currently a development-only constraint rather than a shipping one — which is why this is P2 and not higher. Nothing in our code sets a deployment target; we checked before filing.
+
+**What we have not done.** We have not tried rebuilding your runtime with a lower target to see what breaks, because we do not know which API it is reaching for — that single answer may be all this request needs. If the floor is deliberate and documented, say so and we will close this ourselves; an undocumented floor inherited by every downstream binary is the part worth fixing either way.
+
+**Done looks like.** The runtime builds with a `MACOSX_DEPLOYMENT_TARGET` the consumer chooses, or ADR 0059 states the floor and why it exists.
+
+---
 ---
 
 ## 6. What already works — and works well

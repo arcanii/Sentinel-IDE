@@ -1,6 +1,6 @@
 # Sentinel-IDE — Handover
 
-_Last updated: 2026-09-05._
+_Last updated: 2026-12-23._
 
 > **Naming:** the product/exe is **`Sentinel-IDE`** (matching `Sentinel-lang` / `Sentinel-learning`);
 > the build output is `build\Sentinel-IDE.exe`. **Internal identifiers stay `SentinelIDE`** by design —
@@ -123,9 +123,19 @@ exist so far:
   subcommands** (`keygen`/`sign`/`verify` + `--require-signatures`/`--trust`) — the old note that
   the release was a stale signing-less C1.0b is **no longer true**, and `target\release\
   sentinel_runtime.lib` now exists too. `findSnc()` tries release first and returns the first
-  signing-capable binary, so **the IDE now uses the release build**. Note `scripts\build.bat`
-  still hard-codes the **debug** snc for the LOC step — so the build and the IDE can use
-  different binaries; harmless today, but don't assume they match.
+  signing-capable binary, so **the IDE now uses the release build**.
+  **THREE `snc` BINARIES ARE IN PLAY AND THEY ARE NOT THE SAME COMPILER — measured 2026-12-23.**
+  `build.bat` uses `SNCREL` (the **release** build) for the parsers lib at `:77` and `SNC` (the
+  **debug** build) for the LOC step at `:61`, while `findSnc()` picks the IDE's *runtime* snc
+  independently. On this machine the release binary is from **2026-07-02** and the debug one was
+  rebuilt the same day Sentinel-lang reached **0.3.0**, six months and 128 commits apart. So every
+  installer shipped since v0.1.1 carries Sentinel compiled by the OLD compiler, and an upstream fix
+  (R3/R4/R8/R15 all landed 2026-09-05) does not reach the product until that release binary is
+  rebuilt — which is how the R8 autolink pragma came to be absent from `build/generated/
+  sentinel_parsers.h` long after R8 shipped. **`parsers.sentinel` does build clean under 0.3.0**
+  (compiled to confirm, not assumed: same eight exports plus `sentinel_free_bytes`, same
+  signatures), so the move is available whenever someone wants it. `SENTINEL_PARSERS_OK` says the
+  lib built — it does not say *which compiler built it*.
   Key docs: `docs/decisions/0061-code-signing-and-trust.md` (signing/trust — **v1 IMPLEMENTED,
   Windows-verified**), `docs/TIERED_RELEASES.md` (build tiers), ADR 0059 (C-ABI lib/shared),
   ADR 0037 (modules / `--lib-path`).
