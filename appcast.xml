@@ -6,13 +6,13 @@
     <description>Most recent updates to Sentinel-IDE</description>
     <language>en</language>
     <item>
-      <title>Version 0.1.15.213</title>
-      <sparkle:releaseNotesLink>https://github.com/arcanii/Sentinel-IDE/releases/tag/v0.1.15</sparkle:releaseNotesLink>
-      <pubDate>Sat, 05 Sep 2026 07:42:31 +0000</pubDate>
-      <enclosure url="https://github.com/arcanii/Sentinel-IDE/releases/download/v0.1.15/Sentinel-IDE-0.1.15.213-setup.exe"
-                 sparkle:version="0.1.15.213"
-                 sparkle:edSignature="3sC7x52W6nIBsfzj6CFtWx44vVafG0pestKTBBZqvqzcjDOQqvHvEbITLgpZX/eDagy5bnxgVUZlOhLE6y+pBw=="
-                 length="3631787"
+      <title>Version 0.1.16.219</title>
+      <sparkle:releaseNotesLink>https://github.com/arcanii/Sentinel-IDE/releases/tag/v0.1.16</sparkle:releaseNotesLink>
+      <pubDate>Wed, 23 Dec 2026 00:43:51 +0000</pubDate>
+      <enclosure url="https://github.com/arcanii/Sentinel-IDE/releases/download/v0.1.16/Sentinel-IDE-0.1.16.219-setup.exe"
+                 sparkle:version="0.1.16.219"
+                 sparkle:edSignature="uMXAYSm6q5XGxPqC0s7Xja9oYGArilXilWjQhfYQ7/YyERbvXwjvrZtGObOdN0g9EztSt9Tf5ezXfUOHqZybAw=="
+                 length="3638154"
                  type="application/octet-stream"/>
     </item>
   </channel>
